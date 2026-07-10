@@ -193,6 +193,10 @@ export class WhiteoutWorld implements WorldControl {
   playerPos() {
     return { x: this.player.x, z: this.player.z }
   }
+  /** e2e: camera yaw + the forward direction W must produce. */
+  debugCamera() {
+    return { camYaw: this.camYaw, fwdX: -Math.sin(this.camYaw), fwdZ: -Math.cos(this.camYaw) }
+  }
   altitude() {
     return height(this.player.x, this.player.z)
   }
@@ -234,9 +238,10 @@ export class WhiteoutWorld implements WorldControl {
     const input = inputBlocked
       ? { fwd: 0, strafe: 0 }
       : {
+          // fwd +1 = away from the camera (W), -1 = toward it (S)
           fwd:
-            (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? -1 : 0) +
-            (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0),
+            (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) +
+            (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? -1 : 0),
           strafe:
             (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) +
             (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? -1 : 0),
