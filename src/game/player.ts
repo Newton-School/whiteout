@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { height, grad, slopeInDirection, WORLD_HALF } from '../engine/heightfield'
+import { buildRanger, type RangerRig } from './ranger'
 
 export interface MoveInput {
   fwd: number // -1..1
@@ -24,41 +25,14 @@ export class Player {
   strained = false
   private walkPhase = 0
   private body: THREE.Group
+  private rig: RangerRig
 
   constructor(x: number, z: number) {
     this.x = x
     this.z = z
 
-    this.body = new THREE.Group()
-    const suit = new THREE.MeshStandardMaterial({ color: 0x2e3742, roughness: 0.85 })
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.62, 4, 10), suit)
-    torso.position.y = 1.0
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0x39434f, roughness: 0.8 }),
-    )
-    head.position.y = 1.68
-    const hood = new THREE.Mesh(
-      new THREE.ConeGeometry(0.26, 0.3, 10),
-      new THREE.MeshStandardMaterial({ color: 0xc2452e, roughness: 0.9 }),
-    )
-    hood.position.y = 1.86
-    const pack = new THREE.Mesh(
-      new THREE.BoxGeometry(0.44, 0.56, 0.26),
-      new THREE.MeshStandardMaterial({ color: 0xc2452e, roughness: 0.9 }),
-    )
-    pack.position.set(0, 1.1, -0.33)
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.08, 0.28),
-      new THREE.MeshBasicMaterial({ color: 0x9adfff }),
-    )
-    stripe.position.set(0, 1.28, -0.33)
-    const lampBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.08, 0.1),
-      new THREE.MeshBasicMaterial({ color: 0xffe6b3 }),
-    )
-    lampBox.position.set(0, 1.7, 0.22)
-    this.body.add(torso, head, hood, pack, stripe, lampBox)
+    this.rig = buildRanger({ headlamp: true })
+    this.body = this.rig.group
     this.group.add(this.body)
 
     this.lamp = new THREE.SpotLight(0xffd9a0, 85, 42, 0.42, 0.55, 1.6)
@@ -175,7 +149,8 @@ export class Player {
     while (dr < -Math.PI) dr += Math.PI * 2
     this.body.rotation.y += dr * Math.min(1, dt * 10)
     if (speed > 0.1) this.walkPhase += speed * dt * 1.6
-    this.body.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.07 * Math.min(1, speed / 6)
+    this.body.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.05 * Math.min(1, speed / 6)
+    this.rig.pose(this.walkPhase, speed / 10, this.carrying, dt)
 
     // headlamp follows facing, tilted slightly down the slope ahead
     this.lampTarget.position.set(this.heading.x * 9, 0.4 - this.slopeAhead() * 2.2, this.heading.z * 9)
