@@ -104,9 +104,15 @@ export class Player {
 
   update(dt: number, input: MoveInput, camYaw: number) {
     this.strained = false
-    // camera-relative move direction
-    let dx = Math.sin(camYaw) * -input.fwd + Math.cos(camYaw) * input.strafe
-    let dz = Math.cos(camYaw) * -input.fwd - Math.sin(camYaw) * input.strafe
+    // Camera sits at offset (sin(camYaw), cos(camYaw)) from the player, looking
+    // back at them — so screen-forward is the negation, and screen-right is its
+    // perpendicular (cross with world-up). W must always walk away from the camera.
+    const fwdX = -Math.sin(camYaw)
+    const fwdZ = -Math.cos(camYaw)
+    const rightX = Math.cos(camYaw)
+    const rightZ = -Math.sin(camYaw)
+    let dx = fwdX * input.fwd + rightX * input.strafe
+    let dz = fwdZ * input.fwd + rightZ * input.strafe
     const mag = Math.hypot(dx, dz)
     let moving = mag > 0.01
 
