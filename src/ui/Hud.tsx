@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWhiteout } from '../state/store'
+import { worldInfo } from '../game/world'
 import { audio } from '../game/audio'
 
 /** Tilting-needle slope gauge: reads the directional derivative ahead. */
@@ -47,6 +48,48 @@ function SlopeMeter({ value }: { value: number }) {
   return <canvas ref={ref} style={{ width: 92, height: 58 }} />
 }
 
+/** Center-screen gated instruction: stays up until the player performs it. */
+function TutorialPrompt() {
+  const prompt = useWhiteout((s) => s.tutorialPrompt)
+  useWhiteout((s) => s.altitude) // telemetry tick: re-render for live progress
+  if (!prompt) return null
+  const progress = worldInfo.tutorialProgress
+  return (
+    <div className="tutorial-prompt">
+      <div className="tp-text">{prompt.text}</div>
+      <div className="tp-bar">
+        <div className="tp-fill" style={{ transform: `scaleX(${progress})` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Bearing arrow to the current objective, with live distance. */
+function ObjectiveArrow() {
+  const target = useWhiteout((s) => s.objectiveTarget)
+  const whiteout = useWhiteout((s) => s.whiteout)
+  useWhiteout((s) => s.altitude) // telemetry tick: re-render bearing + distance
+  if (!target || whiteout) return null
+  const dx = target.x - worldInfo.player.x
+  const dz = target.z - worldInfo.player.z
+  const dist = Math.hypot(dx, dz)
+  // project onto the camera's screen axes: right = (cosY, -sinY), fwd = (-sinY, -cosY)
+  const y = worldInfo.camYaw
+  const screenX = dx * Math.cos(y) - dz * Math.sin(y)
+  const screenY = -dx * Math.sin(y) - dz * Math.cos(y)
+  const rel = Math.atan2(screenX, screenY) // 0 = straight ahead, clockwise-positive
+  return (
+    <div className="obj-arrow">
+      <svg width="34" height="34" viewBox="-17 -17 34 34" style={{ transform: `rotate(${rel}rad)` }}>
+        <polygon points="0,-13 8,9 0,4 -8,9" fill="#8fd8e8" />
+      </svg>
+      <div className="obj-arrow-label">
+        {target.label} · {Math.round(dist)} m
+      </div>
+    </div>
+  )
+}
+
 /** The radio: non-blocking dialogue bar with a typewriter and crackle. */
 function RadioBar() {
   const line = useWhiteout((s) => s.radio)
@@ -58,7 +101,7 @@ function RadioBar() {
     if (!line) return
     setChars(0)
     audio.radioCrackle()
-    const iv = setInterval(() => setChars((c) => c + 2), 18)
+    const iv = setInterval(() => setChars((c) => c + 2), 12)
     return () => clearInterval(iv)
   }, [line])
 
@@ -66,7 +109,7 @@ function RadioBar() {
     if (!line) return
     if (chars < line.text.length) return
     // auto-advance after reading time
-    const t = setTimeout(() => advance(), 1400 + line.text.length * 26)
+    const t = setTimeout(() => advance(), 900 + line.text.length * 18)
     return () => clearTimeout(t)
   }, [chars, line, advance])
 
@@ -163,6 +206,8 @@ export function Hud() {
         )}
       </div>
 
+      <TutorialPrompt />
+      <ObjectiveArrow />
       <RadioBar />
       {s.whiteout && <div className="whiteout-veil" />}
     </>

@@ -188,7 +188,7 @@ export const PLACES = (() => {
   const saddle = findSaddle(-15, -70, 30, -25)
   const basin = descend(30, 40).end // follow the water: the basin floor
   return {
-    trailhead: { x: 130, z: 40 },
+    trailhead: { x: 124, z: 22 }, // a short, honest climb below the station
     station: { x: 112, z: 2 }, // perched on the east knoll, overlooking the basin
     summit,
     crag,
@@ -196,7 +196,7 @@ export const PLACES = (() => {
     basin,
     caller: { x: basin.x - 6, z: basin.z + 4 }, // by the water in the bowl
     northWall: { x: -58, z: -92 }, // photographer, under the steep face
-    guide: { x: 88, z: -52 }, // far side of the saddle, past Vane Crag
+    guide: { x: 5, z: -85 }, // NORTH of the ridge — the saddle is the only sane door
     helipad: summit,
   }
 })()

@@ -17,6 +17,8 @@ export const worldInfo = {
   npcs: [] as { x: number; z: number; rescued: boolean }[],
   beacon: null as { x: number; z: number } | null,
   player: { x: 0, z: 0, heading: 0 },
+  camYaw: 0,
+  tutorialProgress: 0,
 }
 
 const NIGHT_FOG = new THREE.Color(0.045, 0.06, 0.085)
@@ -46,6 +48,9 @@ export class WhiteoutWorld implements WorldControl {
   private stormTarget = 0.3
   private whiteout = false
   private lastCrumb = { x: 9999, z: 9999 }
+  private tutMetric = { id: null as null | 'walk' | 'look' | 'zoom', walk: 0, look: 0, zoomed: false }
+  private strainT = 0
+  private lastStrainComm = -999
   private raf = 0
   private disposed = false
   private clock = new THREE.Clock()
@@ -129,9 +134,11 @@ export class WhiteoutWorld implements WorldControl {
     if (!this.dragging) return
     this.camYaw -= e.movementX * 0.0042
     this.camPitch = Math.max(0.12, Math.min(1.25, this.camPitch + e.movementY * 0.0032))
+    this.tutMetric.look += Math.abs(e.movementX) + Math.abs(e.movementY)
   }
   private onWheel = (e: WheelEvent) => {
     this.camDist = Math.max(7, Math.min(24, this.camDist + e.deltaY * 0.01))
+    this.tutMetric.zoomed = true
   }
 
   private bind() {
@@ -193,6 +200,14 @@ export class WhiteoutWorld implements WorldControl {
   playerPos() {
     return { x: this.player.x, z: this.player.z }
   }
+  startTutorial(id: 'walk' | 'look' | 'zoom') {
+    this.tutMetric = { id, walk: 0, look: 0, zoomed: false }
+  }
+  tutorialProgress(id: 'walk' | 'look' | 'zoom'): number {
+    if (id === 'walk') return Math.min(1, this.tutMetric.walk / 6)
+    if (id === 'look') return Math.min(1, this.tutMetric.look / 260)
+    return this.tutMetric.zoomed ? 1 : 0
+  }
   /** e2e: camera yaw + the forward direction W must produce. */
   debugCamera() {
     return { camYaw: this.camYaw, fwdX: -Math.sin(this.camYaw), fwdZ: -Math.cos(this.camYaw) }
@@ -234,7 +249,8 @@ export class WhiteoutWorld implements WorldControl {
       }
     }
 
-    const inputBlocked = store.mapOpen || store.pageOpen !== null || store.paused
+    const inputBlocked =
+      store.mapOpen || store.pageOpen !== null || store.paused || store.briefingOpen
     const input = inputBlocked
       ? { fwd: 0, strafe: 0 }
       : {
@@ -246,7 +262,25 @@ export class WhiteoutWorld implements WorldControl {
             (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) +
             (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? -1 : 0),
         }
+    const beforeX = this.player.x
+    const beforeZ = this.player.z
     this.player.update(dt, input, this.camYaw)
+    this.tutMetric.walk += Math.hypot(this.player.x - beforeX, this.player.z - beforeZ)
+
+    // concept gate feedback: sustained strain against un-walkable ground
+    if (this.player.strained) this.strainT += dt
+    else this.strainT = 0
+    if (this.strainT > 1.5 && t - this.lastStrainComm > 30 && !this.whiteout) {
+      this.lastStrainComm = t
+      store.enqueueRadio([
+        {
+          speaker: 'TOVA',
+          text: store.carrying
+            ? 'Too steep for the sled. Turn until the needle settles near zero — the level line, Ranger.'
+            : 'Too steep. The rings are telling you: around, not up.',
+        },
+      ])
+    }
 
     // storm eases toward its target
     this.storm += (this.stormTarget - this.storm) * Math.min(1, dt * 0.4)
@@ -293,7 +327,7 @@ export class WhiteoutWorld implements WorldControl {
     if (this.beacon.visible) {
       ;(this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.1 + 0.07 * Math.sin(t * 2.2)
     }
-    this.runner.update(dt)
+    if (!store.briefingOpen) this.runner.update(dt)
 
     // breadcrumbs for the survey map's fog of war
     if (Math.hypot(px - this.lastCrumb.x, pz - this.lastCrumb.z) > 5) {
@@ -304,6 +338,8 @@ export class WhiteoutWorld implements WorldControl {
     worldInfo.flares = this.flareSys.positions()
     worldInfo.npcs = [...this.npcs.values()].map((n) => ({ x: n.x, z: n.z, rescued: n.rescued }))
     worldInfo.player = { x: px, z: pz, heading: Math.atan2(this.player.heading.x, this.player.heading.z) }
+    worldInfo.camYaw = this.camYaw
+    worldInfo.tutorialProgress = this.tutMetric.id ? this.tutorialProgress(this.tutMetric.id) : 0
 
     // audio
     const altNorm = Math.max(0, Math.min(1, (py + 5) / 45))

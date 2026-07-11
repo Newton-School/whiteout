@@ -3,6 +3,7 @@ import { useWhiteout, loadSave } from '../state/store'
 import { ACTS } from '../story/acts'
 import { WhiteoutWorld } from '../game/world'
 import { Hud } from './Hud'
+import { Briefing } from './Briefing'
 import { SurveyMap } from './SurveyMap'
 import { FieldManual } from './FieldManual'
 import { audio } from '../game/audio'
@@ -80,6 +81,7 @@ function GameView({ actIdx }: { actIdx: number }) {
       <Hud />
       <SurveyMap />
       <FieldManual />
+      <Briefing />
     </div>
   )
 }

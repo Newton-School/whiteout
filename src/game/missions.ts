@@ -15,6 +15,10 @@ export interface WorldControl {
   flareSettledNear(x: number, z: number, r: number): boolean
   playerPos(): { x: number; z: number }
   altitude(): number
+  /** reset the metric for a gated tutorial step */
+  startTutorial(id: 'walk' | 'look' | 'zoom'): void
+  /** 0..1 completion of the active tutorial metric */
+  tutorialProgress(id: 'walk' | 'look' | 'zoom'): number
   onActEnd(): void
 }
 
@@ -95,6 +99,19 @@ export class MissionRunner {
           store.collectPage(s.n)
           this.advance()
           continue
+        case 'tutorial':
+          if (!this.firedHints.has('tut-start')) {
+            this.firedHints.add('tut-start')
+            this.world.startTutorial(s.id)
+            store.setTutorialPrompt({ id: s.id, text: s.text })
+          }
+          if (this.world.tutorialProgress(s.id) >= 1) {
+            store.setTutorialPrompt(null)
+            audio.uiBlip()
+            this.advance()
+            continue
+          }
+          return
         case 'radio':
           if (!this.firedHints.has('radio-sent')) {
             store.enqueueRadio(s.lines)
@@ -108,6 +125,10 @@ export class MissionRunner {
         case 'goto': {
           this.elapsed += dt
           const p = placeOf(s.place)
+          if (s.navLabel && !this.firedHints.has('nav-set')) {
+            this.firedHints.add('nav-set')
+            store.setObjectiveTarget({ x: p.x, z: p.z, label: s.navLabel })
+          }
           const showBeacon = s.beacon || (s.beaconAfter !== undefined && this.elapsed > s.beaconAfter) || this.beaconLate
           if (showBeacon) {
             this.beaconLate = true
@@ -130,6 +151,7 @@ export class MissionRunner {
           const me = this.world.playerPos()
           if (Math.hypot(me.x - p.x, me.z - p.z) <= s.radius) {
             this.world.setBeacon(null)
+            store.setObjectiveTarget(null)
             audio.uiBlip()
             this.advance()
             continue
