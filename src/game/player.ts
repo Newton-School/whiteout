@@ -103,9 +103,9 @@ export class Player {
 
     if (moving) {
       const dirSlope = g.x * dx + g.z * dz // directional derivative
-      const base = this.carrying ? 6.2 : 10
+      const base = this.carrying ? 6.8 : 11.5
       const uphill = dirSlope > 0 ? 1 / (1 + 5.2 * dirSlope) : 1
-      const downhill = dirSlope < 0 ? 1 + Math.min(0.75, -dirSlope * 1.35) : 1
+      const downhill = dirSlope < 0 ? 1 + Math.min(0.9, -dirSlope * 1.35) : 1
       speed = base * uphill * downhill
 
       if (this.carrying) {
@@ -119,8 +119,8 @@ export class Player {
           }
         }
       }
-      // a wall is a wall: nobody walks up ~45°+
-      if (dirSlope > 0.95) {
+      // a wall is a wall: tight-contour ground genuinely blocks (concept gate)
+      if (dirSlope > 0.8) {
         speed = 0
         this.strained = true
       }

@@ -29,6 +29,9 @@ interface WhiteoutState {
   visorOn: boolean
   mapOpen: boolean
   paused: boolean
+  briefingOpen: boolean
+  tutorialPrompt: { id: 'walk' | 'look' | 'zoom'; text: string } | null
+  objectiveTarget: { x: number; z: number; label: string } | null
   /** radio */
   radio: RadioLine | null
   radioQueue: RadioLine[]
@@ -47,6 +50,9 @@ interface WhiteoutState {
   toggleVisor: () => void
   toggleMap: () => void
   setPaused: (p: boolean) => void
+  closeBriefing: () => void
+  setTutorialPrompt: (p: { id: 'walk' | 'look' | 'zoom'; text: string } | null) => void
+  setObjectiveTarget: (t: { x: number; z: number; label: string } | null) => void
   enqueueRadio: (lines: RadioLine[]) => void
   advanceRadio: () => void
   radioIdle: () => boolean
@@ -92,6 +98,9 @@ export const useWhiteout = create<WhiteoutState>((set, get) => ({
   visorOn: false,
   mapOpen: false,
   paused: false,
+  briefingOpen: false,
+  tutorialPrompt: null,
+  objectiveTarget: null,
   radio: null,
   radioQueue: [],
   objective: '',
@@ -111,6 +120,9 @@ export const useWhiteout = create<WhiteoutState>((set, get) => ({
       visorOn: false,
       pageOpen: null,
       paused: false,
+      briefingOpen: true,
+      tutorialPrompt: null,
+      objectiveTarget: null,
     })
   },
   backToTitle: () => set({ screen: 'title', radio: null, radioQueue: [], paused: false }),
@@ -126,6 +138,9 @@ export const useWhiteout = create<WhiteoutState>((set, get) => ({
   toggleVisor: () => set((s) => (s.tools.visor ? { visorOn: !s.visorOn } : {})),
   toggleMap: () => set((s) => (s.tools.map ? { mapOpen: !s.mapOpen } : {})),
   setPaused: (p) => set({ paused: p }),
+  closeBriefing: () => set({ briefingOpen: false }),
+  setTutorialPrompt: (p) => set({ tutorialPrompt: p }),
+  setObjectiveTarget: (t) => set({ objectiveTarget: t }),
   enqueueRadio: (lines) =>
     set((s) => {
       if (!s.radio) {
